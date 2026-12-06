@@ -1,1 +1,226 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EnerGeo | SIG para Distritos Energéticos</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="style.css"></head><body><header><div><strong>EnerGeo</strong><small>SIG para Distritos Energéticos</small></div><nav><a href="#visor">Visor</a><a href="#metodo">Metodología</a><a href="#avance">Avance</a></nav></header><main><section class="hero"><div class="eyebrow">DESARROLLO TECNOLÓGICO · COLOMBIA · 2026</div><h1>El potencial energético, desde el territorio.</h1><p>Explora el análisis espacial de Tunja y prueba escenarios de ponderación con resultados reales de EnerGeo.</p><a class="btn" href="#visor">Explorar Tunja ↓</a></section><section id="visor"><div class="sectionhead"><div><div class="eyebrow">CASO DE APLICACIÓN</div><h2>Tunja, Boyacá</h2></div><span class="tag">Demostración pública</span></div><div class="metrics"><article><small>Píxeles válidos</small><b id="valid">33.936</b></article><article><small>Resolución original</small><b>25 m</b></article><article><small>Potencial alto y muy alto</small><b id="priority">15,23 %</b></article><article><small>IPE medio</small><b id="mean">3,004</b></article></div><div class="workspace"><aside><h3>Capas y escenarios</h3><label for="layer">Capa visible</label><select id="layer"><option value="final">Potencial energético</option><option value="0">Aptitud del suelo</option><option value="1">Consumo energético</option><option value="2">Distancia al agua (invertida)</option><option value="3">Cobertura de terrenos</option></select><label for="opacity">Transparencia</label><input id="opacity" type="range" min="0" max="100" value="85"><hr><h3>Ponderación (%)</h3><div id="weights"></div><div class="total">Total <b id="total">100 %</b></div><button id="run">Recalcular escenario</button><button class="secondary" id="reset">Restaurar resultado original</button><p id="status" role="status">Resultado original exportado por EnerGeo.</p></aside><div class="mapwrap"><div id="map"></div><div id="basemap-status" role="status">Fondo local · nombres de barrios disponibles.</div><div id="legend"></div></div></div><div class="results"><article><h3>Distribución por categoría</h3><div id="bars"></div></article><article><h3>Consulta de píxel</h3><p id="pixel">Selecciona un punto en el mapa para consultar las clases de las variables.</p><button class="secondary" id="download">Descargar estadísticas CSV</button><p class="muted">Áreas nominales de píxel, no áreas efectivas del territorio.</p></article></div></section><section id="metodo"><h2>Metodología</h2><p>Evaluación multicriterio espacial con cuatro variables reclasificadas de 1 a 5. El índice es la suma ponderada de sus clases; la clasificación final usa los percentiles 30, 62, 85 y 95. Los empates en un corte pasan a la categoría superior. Se excluye NoData en variables con peso positivo.</p><p>El cálculo se realiza en el navegador sobre resultados previamente procesados en MAGNA-SIRGAS / Origen Nacional (EPSG:9377). La representación del mapa se reproyecta a Web Mercator; las estadísticas se calculan en la cuadrícula original. Las categorías son relativas y no demuestran viabilidad energética.</p></section><section id="avance"><h2>Estado del desarrollo</h2><div class="results"><article><h3>EnerGeo Desktop 1.0.1</h3><p>Aplicación Windows con procesamiento vectorial y ráster, distribución energética y cartografía.</p></article><article><h3>EnerGeo Web 1.3 RC</h3><p>Motor SIG local mediante navegador. En validación de estabilidad y recuperación de proyectos.</p></article></div><p>Esta demostración pública no permite cargar geodatabases ni ejecutar todos los procesos del motor Python. No requiere instalación ni servidor de cálculo.</p></section></main><footer><strong>Jenifer Alexandra Huertas López</strong><p>Ingeniera Catastral y Geodesta · Especialista en SIG · MBA<br>Maestranda en Sistemas de Información Geográfica</p><small>EnerGeo · Colombia · 2026</small></footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="data.js"></script><script src="places.js"></script><script src="app.js"></script></body></html>
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnerGeo | SIG para Distritos Energéticos</title>
+<style>
+*{box-sizing:border-box}
+:root{
+--navy:#14213d;
+--blue:#263f69;
+--gold:#efc56b;
+--light:#aec7ed;
+}
+body{
+margin:0;
+background:#f1f5f9;
+color:var(--navy);
+font-family:Inter,"Segoe UI",Arial,sans-serif;
+line-height:1.6;
+}
+nav{
+background:#101b30;
+padding:18px 6%;
+display:flex;
+align-items:center;
+justify-content:space-between;
+flex-wrap:wrap;
+gap:16px;
+}
+nav a{color:white;text-decoration:none;margin-right:18px}
+.brand{font-size:25px;font-weight:750;color:white}
+.hero{
+background:linear-gradient(125deg,#14213d,#263f69);
+color:white;
+padding:80px 7%;
+}
+.hero h1{font-size:clamp(48px,8vw,86px);margin:0}
+.hero h2{font-weight:400;color:#aec7ed;margin:5px 0 22px}
+.hero p{max-width:760px;font-size:18px}
+.eyebrow{
+color:var(--gold);
+font-size:12px;
+letter-spacing:3px;
+text-transform:uppercase;
+}
+.container{max-width:1180px;margin:auto;padding:42px 24px}
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:24px;
+}
+.card{
+background:white;
+padding:30px;
+border:1px solid #dce4ef;
+border-radius:14px;
+box-shadow:0 8px 25px #14213d09;
+}
+.card h3{font-size:24px;margin:8px 0}
+.meta{font-size:13px;color:#61748c}
+.btn{
+display:inline-block;
+background:var(--blue);
+color:white;
+padding:13px 22px;
+border-radius:7px;
+text-decoration:none;
+font-weight:600;
+margin-top:12px;
+}
+.btn:hover{background:#365686}
+.btn-gold{background:var(--gold);color:var(--navy)}
+.btn.disabled{background:#e2e8f0;color:#64748b;cursor:default}
+.demo{
+background:#14213d;
+color:white;
+border-radius:14px;
+padding:38px;
+margin-top:35px;
+}
+.demo p{color:#aec7ed}
+.features{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+gap:16px;
+}
+.feature{
+background:white;
+border-left:3px solid #537ed0;
+padding:22px;
+border-radius:7px;
+}
+.author{
+border-top:1px solid #dce4ef;
+margin-top:40px;
+padding-top:28px;
+}
+footer{
+background:#101b30;
+color:#aec7ed;
+padding:30px 6%;
+font-size:13px;
+}
+</style>
+</head>
+<body>
+<nav>
+<div class="brand">EnerGeo</div>
+<div>
+<a href="#descargas">Descargas</a>
+<a href="demo.html">Demostración</a>
+<a href="#funcionalidades">Funcionalidades</a>
+<a href="https://github.com/alexandraicg-stack/EnerGeo">GitHub</a>
+</div>
+</nav>
+
+<header class="hero">
+<div class="eyebrow">Geoinformación · Energía · Territorio</div>
+<h1>EnerGeo</h1>
+<h2>SIG para Distritos Energéticos</h2>
+<p>Herramienta especializada en la modelación geoespacial,
+el análisis multicriterio y la identificación de territorios
+con potencial para la implementación de distritos energéticos.</p>
+<a class="btn btn-gold" href="demo.html">Explorar demostración</a>
+</header>
+
+<main class="container">
+<section id="descargas">
+<div class="eyebrow" style="color:#526581">Software geoespacial</div>
+<h2>Una plataforma. Dos formas de trabajar.</h2>
+<p>Ambas modalidades comparten el motor geoespacial nativo
+y la misma interfaz de análisis.</p>
+
+<div class="grid">
+<article class="card">
+<div class="meta">WINDOWS · 64 BITS</div>
+<h3>EnerGeo Desktop</h3>
+<p>Aplicación instalable con ventana independiente,
+gestión de proyectos y herramientas de procesamiento espacial.</p>
+<p class="meta">Versión 2.0 RC3 · 73,4 MiB</p>
+<a id="setup" class="btn disabled">Descarga pendiente de liberación</a>
+</article>
+
+<article class="card">
+<div class="meta">WINDOWS · PORTABLE</div>
+<h3>EnerGeo Browser</h3>
+<p>Aplicación sin instalación, con apertura automática
+en el navegador y procesamiento en el equipo del usuario.</p>
+<p class="meta">Versión 2.0 RC3 · 105,3 MiB</p>
+<a id="portable" class="btn disabled">Descarga pendiente de liberación</a>
+</article>
+</div>
+</section>
+
+<section class="demo">
+<div class="eyebrow">Caso de aplicación</div>
+<h2>Tunja, Colombia</h2>
+<p>Explora los resultados del análisis de potencial energético,
+consulta la distribución espacial y simula escenarios de ponderación
+mediante la demostración interactiva.</p>
+<a class="btn btn-gold" href="demo.html">Abrir visor interactivo</a>
+</section>
+
+<section id="funcionalidades">
+<h2>Capacidades de EnerGeo</h2>
+<div class="features">
+<div class="feature"><strong>Gestión geoespacial</strong><br>
+Capas vectoriales, geodatabases y datos ráster.</div>
+<div class="feature"><strong>Modelación territorial</strong><br>
+Generación de mallas y variables espaciales.</div>
+<div class="feature"><strong>Distribución energética</strong><br>
+Asignación territorial de consumos por sectores.</div>
+<div class="feature"><strong>Análisis multicriterio</strong><br>
+Rasterización, reclasificación y ponderación.</div>
+<div class="feature"><strong>Visualización cartográfica</strong><br>
+Simbología, mapas base, leyendas y consultas.</div>
+<div class="feature"><strong>Resultados y trazabilidad</strong><br>
+Informes, estadísticas y recuperación de proyectos.</div>
+</div>
+</section>
+
+<section class="author">
+<div class="eyebrow" style="color:#526581">Investigación y desarrollo</div>
+<h2>Jenifer Alexandra Huertas López</h2>
+<p>Ingeniera Catastral y Geodesta<br>
+Especialista en Sistemas de Información Geográfica<br>
+MBA · Maestranda en Sistemas de Información Geográfica</p>
+<p>EnerGeo constituye un desarrollo tecnológico orientado
+al análisis territorial y la planificación energética mediante
+Sistemas de Información Geográfica.</p>
+</section>
+</main>
+
+<footer>
+EnerGeo · Jenifer Alexandra Huertas López · Colombia, 2026.
+<br>
+Versión candidata a lanzamiento. Los resultados representan
+potencial relativo y no sustituyen estudios de factibilidad.
+</footer>
+
+<script>
+fetch("https://api.github.com/repos/alexandraicg-stack/EnerGeo/releases/tags/v2.0.0-rc3")
+.then(r => {
+    if (!r.ok) throw new Error("Release no disponible");
+    return r.json();
+})
+.then(release => {
+    if (release.draft) return;
+    const files = [
+        ["setup", "EnerGeo_2.0_Setup.exe", "Descargar instalador"],
+        ["portable", "EnerGeo_2.0_Portable.zip", "Descargar portable"]
+    ];
+    files.forEach(([id, name, label]) => {
+        const asset = release.assets.find(a => a.name === name);
+        if (!asset) return;
+        const button = document.getElementById(id);
+        button.href = asset.browser_download_url;
+        button.textContent = label;
+        button.classList.remove("disabled");
+    });
+})
+.catch(() => {});
+</script>
+</body>
+</html>
