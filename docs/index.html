@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EnerGeo | SIG para Distritos Energéticos</title>
+<meta name="description" content="EnerGeo: herramienta SIG académica para modelación geoespacial y análisis multicriterio de potencial para distritos energéticos. Caso Tunja.">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -139,7 +140,7 @@ y la misma interfaz de análisis.</p>
 <p>Aplicación instalable con ventana independiente,
 gestión de proyectos y herramientas de procesamiento espacial.</p>
 <p class="meta">Versión 2.0 RC3 · 73,4 MiB</p>
-<a id="setup" class="btn disabled">Descarga pendiente de liberación</a>
+<a id="setup" class="btn disabled" aria-disabled="true">Descarga pendiente de liberación</a>
 </article>
 
 <article class="card">
@@ -148,7 +149,7 @@ gestión de proyectos y herramientas de procesamiento espacial.</p>
 <p>Aplicación sin instalación, con apertura automática
 en el navegador y procesamiento en el equipo del usuario.</p>
 <p class="meta">Versión 2.0 RC3 · 105,3 MiB</p>
-<a id="portable" class="btn disabled">Descarga pendiente de liberación</a>
+<a id="portable" class="btn disabled" aria-disabled="true">Descarga pendiente de liberación</a>
 </article>
 </div>
 </section>
@@ -231,6 +232,7 @@ fetch("https://api.github.com/repos/alexandraicg-stack/EnerGeo/releases/tags/v2.
         button.href = asset.browser_download_url;
         button.textContent = label;
         button.classList.remove("disabled");
+        button.removeAttribute("aria-disabled");
     });
 })
 .catch(() => {});
