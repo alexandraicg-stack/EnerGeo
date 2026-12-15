@@ -16,8 +16,8 @@ const CIUDADES = [
   { id: 'bogota', nombre: 'Bogotá D.C.' }, { id: 'medellin', nombre: 'Medellín' }, { id: 'cali', nombre: 'Cali' },
   { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }];
 const MODOS = {
-  validacion: { intro: '<b>Reproducción y evaluación geoespacial.</b> El modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos se reprodujo en ArcGIS Pro en cinco ciudades, con los escenarios con y sin GEI, y se evaluó qué tan estable es. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
-  aplicacion: { intro: '<b>Aplicación propia con EnerGeo.</b> Tunja, ciudad que no estaba en el Programa, procesada desde datos abiertos (catastro IDEEP y consumo SUI) con la herramienta EnerGeo y malla de 25 m. Responde si el procedimiento se transfiere a una ciudad nueva. La herramienta se verificó contra ArcGIS Pro: el 96,7 % de las celdas prioritarias de ArcGIS también lo son en EnerGeo.' } };
+  validacion: { intro: 'El modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos se reprodujo en ArcGIS Pro en cinco ciudades, con los escenarios con y sin GEI, y se evaluó qué tan estable es. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
+  aplicacion: { intro: 'Tunja, ciudad que no estaba en el Programa, procesada desde datos abiertos (catastro IDEEP y consumo SUI) con la herramienta EnerGeo y malla de 25 m. Responde si el procedimiento se transfiere a una ciudad nueva. La herramienta se verificó contra ArcGIS Pro: el 96,7 % de las celdas prioritarias de ArcGIS también lo son en EnerGeo.' } };
 let modo = 'validacion', ultimaCiudad = 'bogota';
 const ATR_TUNJA = 'Datos base: Alcaldía de Tunja (IDEEP, datos abiertos) · consumo: SUI · procesamiento: EnerGeo';
 const ATR_FASE3 = 'Reproducción del modelo: J. A. Huertas López (2026) · variables por celda: Programa Distritos Energéticos, Fase III (ONUDI–MinAmbiente)';
@@ -267,14 +267,13 @@ function original() {
 }
 function encabezado() {
   const f3 = city.tipo === 'celdas';
-  $('city-title').textContent = f3 ? city.nombre : 'Tunja, Boyacá';
-  $('city-eyebrow').textContent = f3 ? 'REPRODUCCIÓN Y EVALUACIÓN GEOESPACIAL · FASE III' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
+  $('city-title').textContent = f3 ? 'Reproducción y evaluación geoespacial · Fase III' : 'Aplicación EnerGeo · Tunja';
+  $('city-eyebrow').textContent = f3 ? city.nombre.toUpperCase() : 'TUNJA, BOYACÁ · CIUDAD NUEVA CON DATOS ABIERTOS';
   $('city-tag').textContent = f3 ? (esc === 'CON' ? 'Escenario con GEI' : 'Escenario sin GEI') : 'Demostración pública';
   $('res').textContent = city.celda + ' m';
   $('valid-label').textContent = f3 ? 'Celdas válidas' : 'Píxeles válidos';
   $('esc-wrap').style.display = f3 ? '' : 'none';
-  $('city-wrap').style.display = f3 ? '' : 'none';
-  $('panel-title').textContent = f3 ? 'Ciudad y escenario' : 'Caso Tunja';
+  $('panel-title').textContent = f3 ? city.nombre : 'Caso Tunja';
   $('city-note').textContent = f3
     ? 'Celdas de ' + city.celda + ' m. Variables reclasificadas de 1 a 5; índice = suma ponderada; categorías por posición acumulada (29,39 / 61,81 / 84,23 / 94,50 %), con desempate por identificador de celda' + (city.n_especial ? '; las ' + fmt(city.n_especial) + ' celdas marcadas como «Desarrollo» se fijan en Alto' : '') + '. Pesos iniciales: Memoria Técnica de la Fase III.'
     : 'Malla de 25 m procesada con EnerGeo. Pesos iniciales: uso 45 %, energía 30 %, agua 15 %, terreno 10 %. Percentiles 30/62/85/95; un puntaje igual al corte sube de clase.';
@@ -287,20 +286,20 @@ async function cambiarCiudad(id) {
   map.fitBounds(city.bounds); $('layer').value = 'final'; render(); stats(); drawNames(); panelValidacion();
   $('pixel').textContent = city.tipo === 'raster' ? 'Selecciona un punto en el mapa para consultar las clases de las variables.' : 'Haz clic en una celda para consultar sus clases.';
 }
-$('city').innerHTML = CIUDADES.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
-$('city').onchange = e => { ultimaCiudad = e.target.value; cambiarCiudad(ultimaCiudad); actualizarURL(); };
+$('tabs-f3').innerHTML = CIUDADES.map(c => `<button type="button" class="modo" role="tab" data-id="${c.id}">${c.nombre.replace(' D.C.', '')}</button>`).join('');
+$('tabs-f3').querySelectorAll('button').forEach(b => b.onclick = () => seleccionar(b.dataset.id));
 function actualizarURL() { try { const q = modo === 'aplicacion' ? '?modo=tunja' : '?modo=validacion&ciudad=' + ultimaCiudad; history.replaceState(null, '', location.pathname + q + '#visor'); } catch (e) {} }
-function cambiarModo(m) {
-  modo = m;
-  for (const [id, mm] of [['tab-val', 'validacion'], ['tab-apl', 'aplicacion']]) { const t = $(id); t.classList.toggle('activo', mm === m); t.setAttribute('aria-selected', mm === m ? 'true' : 'false'); }
-  $('modo-intro').innerHTML = MODOS[m].intro;
-  $('met-validacion').style.display = m === 'validacion' ? '' : 'none';
-  $('met-aplicacion').style.display = m === 'aplicacion' ? '' : 'none';
-  if (m === 'aplicacion') cambiarCiudad('tunja'); else { $('city').value = ultimaCiudad; cambiarCiudad(ultimaCiudad); }
+function seleccionar(id) {
+  modo = id === 'tunja' ? 'aplicacion' : 'validacion';
+  if (modo === 'validacion') ultimaCiudad = id;
+  document.querySelectorAll('#tabs-f3 button, #tab-apl').forEach(t => { const on = (t.dataset.id || 'tunja') === id; t.classList.toggle('activo', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  $('modo-intro').innerHTML = MODOS[modo].intro;
+  $('met-validacion').style.display = modo === 'validacion' ? '' : 'none';
+  $('met-aplicacion').style.display = modo === 'aplicacion' ? '' : 'none';
+  cambiarCiudad(id);
   actualizarURL();
 }
-$('tab-val').onclick = () => cambiarModo('validacion');
-$('tab-apl').onclick = () => cambiarModo('aplicacion');
+$('tab-apl').onclick = () => seleccionar('tunja');
 $('esc').onchange = e => { esc = e.target.value; original(); encabezado(); controles(); $('layer').value = 'final'; render(); stats(); };
 $('run').onclick = () => {
   const w = validar(); if ($('run').disabled) return; weights = w;
@@ -323,5 +322,5 @@ $('download').onclick = () => {
 {
   const q = new URLSearchParams(location.search), m = (q.get('modo') || '').toLowerCase(), c = (q.get('ciudad') || '').toLowerCase();
   if (CIUDADES.some(x => x.id === c)) ultimaCiudad = c;
-  cambiarModo(m === 'tunja' || m === 'aplicacion' || c === 'tunja' ? 'aplicacion' : 'validacion');
+  seleccionar(m === 'tunja' || m === 'aplicacion' || c === 'tunja' ? 'tunja' : ultimaCiudad);
 }
