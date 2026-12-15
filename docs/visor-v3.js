@@ -268,7 +268,7 @@ function original() {
 function encabezado() {
   const f3 = city.tipo === 'celdas';
   $('city-title').textContent = f3 ? city.nombre : 'Tunja, Boyacá';
-  $('city-eyebrow').textContent = f3 ? 'VALIDACIÓN DEL MODELO · FASE III' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
+  $('city-eyebrow').textContent = f3 ? 'Reproducción y evaluación geoespacial' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
   $('city-tag').textContent = f3 ? (esc === 'CON' ? 'Escenario con GEI' : 'Escenario sin GEI') : 'Demostración pública';
   $('res').textContent = city.celda + ' m';
   $('valid-label').textContent = f3 ? 'Celdas válidas' : 'Píxeles válidos';
