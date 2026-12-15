@@ -294,6 +294,8 @@ function cambiarModo(m) {
   modo = m;
   for (const [id, mm] of [['tab-val', 'validacion'], ['tab-apl', 'aplicacion']]) { const t = $(id); t.classList.toggle('activo', mm === m); t.setAttribute('aria-selected', mm === m ? 'true' : 'false'); }
   $('modo-intro').innerHTML = MODOS[m].intro;
+  $('met-validacion').style.display = m === 'validacion' ? '' : 'none';
+  $('met-aplicacion').style.display = m === 'aplicacion' ? '' : 'none';
   if (m === 'aplicacion') cambiarCiudad('tunja'); else { $('city').value = ultimaCiudad; cambiarCiudad(ultimaCiudad); }
   actualizarURL();
 }
