@@ -1,5 +1,5 @@
 'use strict';
-/* EnerGeo · visor multiciudad (v3) · dos pestañas: validación del modelo (Fase III) y aplicación EnerGeo (Tunja)
+/* EnerGeo · visor multiciudad (v3) · dos pestañas: reproducción y evaluación geoespacial (Fase III) y aplicación EnerGeo (Tunja)
    Tunja: resultado EnerGeo, ráster de 25 m (data.js), regla de percentiles 30/62/85/95 con empate hacia arriba.
    Bogotá, Medellín, Cali, Barranquilla y Cartagena: reproducción del modelo de la Fase III (tesis),
    celdas de 250 m (ciudades/*.js), clasificación por posición 29,39/61,81/84,23/94,50 % con desempate por CELL_ID. */
@@ -16,7 +16,7 @@ const CIUDADES = [
   { id: 'bogota', nombre: 'Bogotá D.C.' }, { id: 'medellin', nombre: 'Medellín' }, { id: 'cali', nombre: 'Cali' },
   { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }];
 const MODOS = {
-  validacion: { intro: '<b>Validación del modelo.</b> Reproducción en ArcGIS Pro del modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos en cinco ciudades, con los escenarios con y sin GEI. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
+  validacion: { intro: '<b>Reproducción y evaluación geoespacial.</b> El modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos se reprodujo en ArcGIS Pro en cinco ciudades, con los escenarios con y sin GEI, y se evaluó qué tan estable es. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
   aplicacion: { intro: '<b>Aplicación propia con EnerGeo.</b> Tunja, ciudad que no estaba en el Programa, procesada desde datos abiertos (catastro IDEEP y consumo SUI) con la herramienta EnerGeo y malla de 25 m. Responde si el procedimiento se transfiere a una ciudad nueva. La herramienta se verificó contra ArcGIS Pro: el 96,7 % de las celdas prioritarias de ArcGIS también lo son en EnerGeo.' } };
 let modo = 'validacion', ultimaCiudad = 'bogota';
 const ATR_TUNJA = 'Datos base: Alcaldía de Tunja (IDEEP, datos abiertos) · consumo: SUI · procesamiento: EnerGeo';
@@ -217,7 +217,7 @@ function panelValidacion() {
   }
   const v = VALIDACION[city.id]; if (!v) { el.innerHTML = ''; return; }
   const s = e => v.sens[e] ? `${fmt(v.sens[e][1], 2)} % medio · ${fmt(v.sens[e][2], 2)} % máx. · κ mín. ${fmt(v.sens[e][3], 3)} · núcleo persistente ${fmt(v.sens[e][4], 1)} %` : 'Exploratorio (fuera del conjunto principal)';
-  let h = `<h3>Resultados de la validación en ${city.nombre}</h3>
+  let h = `<h3>Resultados de la reproducción y evaluación en ${city.nombre}</h3>
     <p class="muted">Resultados obtenidos en la tesis sobre los mapas de la Fase III; el visor los muestra, no los recalcula.</p>
     <table class="vt"><thead><tr><th>Prueba</th><th>Sin GEI</th><th>Con GEI</th></tr></thead><tbody>
     ${fila('Reproducción en ArcGIS Pro: celdas que coinciden con el mapa oficial', fmt(v.rep.SIN[0]) + ' de ' + fmt(v.rep.SIN[1]) + ' (' + pct(v.rep.SIN[0], v.rep.SIN[1]) + ')', fmt(v.rep.CON[0]) + ' de ' + fmt(v.rep.CON[1]) + ' (' + pct(v.rep.CON[0], v.rep.CON[1]) + ')')}
@@ -268,7 +268,7 @@ function original() {
 function encabezado() {
   const f3 = city.tipo === 'celdas';
   $('city-title').textContent = f3 ? city.nombre : 'Tunja, Boyacá';
-  $('city-eyebrow').textContent = f3 ? 'Reproducción y evaluación geoespacial' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
+  $('city-eyebrow').textContent = f3 ? 'REPRODUCCIÓN Y EVALUACIÓN GEOESPACIAL · FASE III' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
   $('city-tag').textContent = f3 ? (esc === 'CON' ? 'Escenario con GEI' : 'Escenario sin GEI') : 'Demostración pública';
   $('res').textContent = city.celda + ' m';
   $('valid-label').textContent = f3 ? 'Celdas válidas' : 'Píxeles válidos';
