@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EnerGeo | SIG para Distritos Energéticos</title>
-<meta name="description" content="EnerGeo: herramienta SIG académica para modelación geoespacial y análisis multicriterio de potencial para distritos energéticos. Tunja y cinco ciudades de la Fase III.">
+<meta name="description" content="EnerGeo: herramienta SIG académica para modelación geoespacial y análisis multicriterio de potencial para distritos energéticos. Validación del modelo en cinco ciudades de la Fase III y aplicación en Tunja.">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -81,6 +81,10 @@ padding:38px;
 margin-top:35px;
 }
 .demo p{color:#aec7ed}
+.demo-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+.demo-card{background:#1c2c4f;border-radius:10px;padding:22px}
+.demo-card h3{margin:0 0 8px}
+@media(max-width:720px){.demo-cards{grid-template-columns:1fr}}
 .features{
 display:grid;
 grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
@@ -155,10 +159,12 @@ en el navegador y procesamiento en el equipo del usuario.</p>
 </section>
 
 <section class="demo">
-<div class="eyebrow">Caso de aplicación</div>
-<h2>Tunja y cinco ciudades del Programa</h2>
-<p>Explora el resultado de EnerGeo en Tunja y la reproducción del modelo de la Fase III en Bogotá, Medellín, Cali, Barranquilla y Cartagena, con y sin GEI; consulta la distribución espacial y simula escenarios de ponderación.</p>
-<a class="btn btn-gold" href="demo.html">Abrir visor interactivo</a>
+<div class="eyebrow">Visor interactivo</div>
+<h2>Validación del modelo y aplicación propia</h2>
+<div class="demo-cards">
+<div class="demo-card"><h3>Validación del modelo · Fase III</h3><p>Reproducción del modelo de zonas potenciales en Bogotá, Medellín, Cali, Barranquilla y Cartagena, con y sin GEI, celdas de 250 m.</p><a class="btn btn-gold" href="demo.html?modo=validacion#visor">Abrir validación</a></div>
+<div class="demo-card"><h3>Aplicación EnerGeo · Tunja</h3><p>Procesamiento propio desde datos abiertos con EnerGeo, malla de 25 m, verificado contra ArcGIS Pro.</p><a class="btn btn-gold" href="demo.html?modo=tunja#visor">Abrir Tunja</a></div>
+</div>
 </section>
 
 <section id="funcionalidades">

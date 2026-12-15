@@ -1,5 +1,5 @@
 'use strict';
-/* EnerGeo · visor multiciudad (v3)
+/* EnerGeo · visor multiciudad (v3) · dos pestañas: validación del modelo (Fase III) y aplicación EnerGeo (Tunja)
    Tunja: resultado EnerGeo, ráster de 25 m (data.js), regla de percentiles 30/62/85/95 con empate hacia arriba.
    Bogotá, Medellín, Cali, Barranquilla y Cartagena: reproducción del modelo de la Fase III (tesis),
    celdas de 250 m (ciudades/*.js), clasificación por posición 29,39/61,81/84,23/94,50 % con desempate por CELL_ID. */
@@ -13,10 +13,38 @@ const RGB = COLORS.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)))
 const VAR_NAMES = { R_uso: 'Uso del suelo', R_ene: 'Consumo energético', R_gas: 'Consumo de gas', R_emis: 'Emisiones GEI', R_agua: 'Distancia al agua', R_terr: 'Área de terreno' };
 const VARS_ESC = { SIN: ['R_uso', 'R_ene', 'R_gas', 'R_agua', 'R_terr'], CON: ['R_uso', 'R_ene', 'R_gas', 'R_emis', 'R_agua', 'R_terr'] };
 const CIUDADES = [
-  { id: 'tunja', nombre: 'Tunja' }, { id: 'bogota', nombre: 'Bogotá D.C.' }, { id: 'medellin', nombre: 'Medellín' },
-  { id: 'cali', nombre: 'Cali' }, { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }];
+  { id: 'bogota', nombre: 'Bogotá D.C.' }, { id: 'medellin', nombre: 'Medellín' }, { id: 'cali', nombre: 'Cali' },
+  { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }];
+const MODOS = {
+  validacion: { intro: '<b>Validación del modelo.</b> Reproducción en ArcGIS Pro del modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos en cinco ciudades, con los escenarios con y sin GEI. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
+  aplicacion: { intro: '<b>Aplicación propia con EnerGeo.</b> Tunja, ciudad que no estaba en el Programa, procesada desde datos abiertos (catastro IDEEP y consumo SUI) con la herramienta EnerGeo y malla de 25 m. Responde si el procedimiento se transfiere a una ciudad nueva. La herramienta se verificó contra ArcGIS Pro: el 96,7 % de las celdas prioritarias de ArcGIS también lo son en EnerGeo.' } };
+let modo = 'validacion', ultimaCiudad = 'bogota';
 const ATR_TUNJA = 'Datos base: Alcaldía de Tunja (IDEEP, datos abiertos) · consumo: SUI · procesamiento: EnerGeo';
 const ATR_FASE3 = 'Reproducción del modelo: J. A. Huertas López (2026) · variables por celda: Programa Distritos Energéticos, Fase III (ONUDI–MinAmbiente)';
+
+/* Resultados de validación ya obtenidos en la tesis (no se recalculan en el visor).
+   Fuentes: reproducción ArcGIS Pro vs capas oficiales (Zonas_DE_<Ciudad> vs REF_ZONAS, 1 dic 2026);
+   monografía: Tablas 28 (escenarios), 30 (reconstrucción), 31 (empates), 34 (sensibilidad ±5–15 %),
+   37 (redundancia), 49 (resolución, exploratoria), 50 (ausencia de insumos, CON GEI);
+   Calibración y sensibilidad en Cartagena (4 dic 2026). */
+const VALIDACION = {
+  bogota:       { rep: { SIN: [5831, 5921], CON: [5828, 5921] }, rec: { SIN: '100,00 % (con la regla «Desarrollo»)', CON: '99,44 % (con la regla «Desarrollo»)' },
+                  esc: { k: 0.622, j4: 0.628, cambio: 28.64 }, sens: { CON: [36, 2.33, 5.71, 0.925, 80.8], SIN: [30, 1.74, 4.58, 0.940, 85.5] },
+                  aus: { mayor: ['Índice de demanda (uso)', 36.0], menor: ['Gas', 11.5] }, eg: 0.90, res: [0.78, 0.45], emp: [5.69, 0.907] },
+  medellin:     { rep: { SIN: [3814, 3885], CON: [3828, 3885] }, rec: { SIN: '100,00 %', CON: '99,36 %' },
+                  esc: { k: 0.737, j4: 0.714, cambio: 19.64 }, sens: { CON: [36, 1.24, 3.76, 0.950, 90.7], SIN: [30, 1.59, 5.77, 0.923, 74.1] },
+                  aus: { mayor: ['Emisiones GEI', 20.3], menor: ['Gas', 3.2] }, eg: 0.99, res: [0.72, 0.52], emp: [6.51, 0.990] },
+  cali:         { rep: { SIN: [1977, 1999], CON: [1972, 1999] }, rec: { SIN: '100,00 %', CON: '99,45 %' },
+                  esc: { k: 0.611, j4: 0.585, cambio: 28.91 }, sens: { CON: [36, 1.57, 4.95, 0.933, 80.1], SIN: [30, 1.63, 4.85, 0.935, 83.2] },
+                  aus: { mayor: ['Emisiones GEI', 27.3], menor: ['Gas', 8.6] }, eg: 0.96, res: [0.80, 0.52], emp: [7.40, 0.933] },
+  barranquilla: { rep: { SIN: [1750, 1768], CON: [1738, 1768] }, rec: { SIN: '100,00 %', CON: '99,49 %' },
+                  esc: { k: 0.708, j4: 0.747, cambio: 21.72 }, sens: { CON: [36, 1.88, 4.41, 0.941, 93.1], SIN: [30, 1.76, 3.90, 0.948, 95.7] },
+                  aus: { mayor: ['Emisiones GEI', 21.5], menor: ['Gas', 7.1] }, eg: 0.95, res: [0.88, 0.68], emp: [7.35, 0.967] },
+  cartagena:    { rep: { SIN: [2312, 2507], CON: [2260, 2507] }, rec: { SIN: '98,7 % con el vector 30/30/20/10/10 (uso/energía/gas/agua/terreno)', CON: '100 % con el vector aplicado 25/25/15/10/15/10 (uso/energía/gas/emisiones/agua/terreno)' },
+                  esc: { k: 0.856, j4: 0.893, cambio: 10.69 }, sens: { CON: [36, 2.01, 4.11, 0.945, 87.2], SIN: null },
+                  aus: { mayor: ['Índice de demanda (uso)', 24.9], menor: ['Gas', 5.2] }, eg: 0.64, res: [0.77, 0.55], emp: [17.11, 1.000],
+                  cal: true }
+};
 
 /* ---------- mapa base ---------- */
 const map = L.map('map', { preferCanvas: true }).setView([5.54, -73.36], 13);
@@ -168,6 +196,55 @@ map.on('click', e => {
   consulta(city.idx[y * D.displayWidth + x] - 1);
 });
 
+
+/* ---------- panel de resultados de validación / verificación ---------- */
+const pct = (a, b) => fmt(100 * a / b, 2) + ' %';
+function fila(t, v, n) { return `<tr><th>${t}</th><td>${v}</td>${n !== undefined ? `<td>${n}</td>` : ''}</tr>`; }
+function panelValidacion() {
+  const el = $('valpanel');
+  if (city.tipo === 'raster') {
+    el.innerHTML = `<h3>Verificación de la herramienta: EnerGeo frente a ArcGIS Pro (Tunja, 25 m)</h3>
+      <p class="muted">Mismo procedimiento ejecutado en las dos herramientas y comparado celda a celda (20.252 celdas comunes). Las mallas coinciden porque ambas se anclan a múltiplos de 25 m en EPSG:9377.</p>
+      <table class="vt"><thead><tr><th>Indicador</th><th>Universos distintos</th><th>Mismo universo</th></tr></thead><tbody>
+      ${fila('Celdas prioritarias de ArcGIS que también lo son en EnerGeo', '3.112 de 3.219 (96,7 %)', '—')}
+      ${fila('Misma categoría final', '45,5 %', '71,9 %')}
+      ${fila('A ±1 categoría', '97,9 %', '99,7 %')}
+      ${fila('κ de Cohen', '0,292', '0,622')}
+      ${fila('κ ponderado lineal', '0,562', '0,773')}
+      ${fila('IoU de las zonas prioritarias', '0,622', '0,665')}</tbody></table>
+      <p class="muted">Universos distintos: ArcGIS calcula los cortes solo con las celdas con construcción (20.255) y EnerGeo con todas las celdas válidas del perímetro (33.936). Con el mismo universo, la correlación de Spearman entre los índices es 0,94. Con los pesos 45/30/15/10, el visor reproduce las 33.936 categorías publicadas por EnerGeo.</p>`;
+    return;
+  }
+  const v = VALIDACION[city.id]; if (!v) { el.innerHTML = ''; return; }
+  const s = e => v.sens[e] ? `${fmt(v.sens[e][1], 2)} % medio · ${fmt(v.sens[e][2], 2)} % máx. · κ mín. ${fmt(v.sens[e][3], 3)} · núcleo persistente ${fmt(v.sens[e][4], 1)} %` : 'Exploratorio (fuera del conjunto principal)';
+  let h = `<h3>Resultados de la validación en ${city.nombre}</h3>
+    <p class="muted">Resultados obtenidos en la tesis sobre los mapas de la Fase III; el visor los muestra, no los recalcula.</p>
+    <table class="vt"><thead><tr><th>Prueba</th><th>Sin GEI</th><th>Con GEI</th></tr></thead><tbody>
+    ${fila('Reproducción en ArcGIS Pro: celdas que coinciden con el mapa oficial', fmt(v.rep.SIN[0]) + ' de ' + fmt(v.rep.SIN[1]) + ' (' + pct(v.rep.SIN[0], v.rep.SIN[1]) + ')', fmt(v.rep.CON[0]) + ' de ' + fmt(v.rep.CON[1]) + ' (' + pct(v.rep.CON[0], v.rep.CON[1]) + ')')}
+    ${fila(v.cal ? 'Con los pesos calibrados de Cartagena' : 'Con la regla de empates documentada (el empate sube de clase)', v.rec.SIN, v.rec.CON)}
+    ${fila('Sensibilidad de los pesos (±5, ±10 y ±15 %): celdas que cambian', s('SIN'), s('CON'))}
+    </tbody></table>
+    <table class="vt"><thead><tr><th>Prueba</th><th colspan="2">Resultado</th></tr></thead><tbody>
+    ${fila('Cambio entre escenarios sin y con GEI', `${fmt(v.esc.cambio, 2)} % de las celdas · κ ${fmt(v.esc.k, 3)} · Jaccard de Alto–Muy alto ${fmt(v.esc.j4, 3)}`)}
+    ${fila('Quitar un insumo (con GEI)', `más influyente: ${v.aus.mayor[0]} (${fmt(v.aus.mayor[1], 1)} % cambia) · menos: ${v.aus.menor[0]} (${fmt(v.aus.menor[1], 1)} %)`)}
+    ${fila('Redundancia energía–gas (Spearman)', 'ρ = ' + fmt(v.eg, 2) + (v.eg >= 0.7 ? ' · alta' : ' · moderada'))}
+    ${fila('Empates en la reclasificación (con GEI)', `${fmt(v.emp[0], 2)} % de las celdas cambian si los valores iguales reciben la misma clase · Jaccard ${fmt(v.emp[1], 3)}`)}
+    ${fila('Resolución (exploratorio): IoU de Alto–Muy alto frente a 250 m', `100 m: ${fmt(v.res[0], 2)} · 500 m: ${fmt(v.res[1], 2)}`)}
+    </tbody></table>`;
+  if (v.cal) h += `<h3>Pulido del modelo en Cartagena</h3>
+    <table class="vt"><tbody>
+    ${fila('Calibración con GEI', 'Memoria Técnica 90,7 % · anexo de Cartagena 92,2 % · vector aplicado 25/25/15/10/15/10 (uso/energía/gas/emisiones/agua/terreno): 100 % (puntaje idéntico al oficial)')}
+    ${fila('Calibración sin GEI', 'búsqueda de pesos al 1 %: 30/30/20/10/10 (uso/energía/gas/agua/terreno) reproduce el 98,7 %')}
+    ${fila('Quitar cada variable (con / sin GEI)', 'energía 26,7 / 30,1 % · uso 21,6 / 26,2 % · agua 18,7 / 11,6 % · terreno 10,6 / 11,7 % · gas 8,6 / 13,8 % · emisiones 7,5 % / —')}
+    ${fila('Quitar variables una tras otra', 'con 4 variables cambia ≈11 %; con 2 (uso y energía) 25–28 %; con 1, más del 55 %')}
+    ${fila('Mover cada peso ±25 % (110 ensayos)', 'ninguno cambia más del 6,7 % de las celdas; κ ≥ 0,91')}
+    ${fila('Zonas prioritarias robustas', '278 de 378 celdas con GEI y 250 de 398 sin GEI siguen en Alto o Muy alto en todos los ensayos; 236 en los dos escenarios')}
+    </tbody></table>
+    <p class="muted">El mapa de esta pestaña es la reproducción con los pesos de la Memoria Técnica; por eso coincide con el oficial en el 90–92 %. Los pesos calibrados se pueden escribir en la ponderación para explorar el mapa con ellos, con la regla de clasificación del visor.</p>`;
+  h += `<p class="muted">Fuentes: reproducción en ArcGIS Pro comparada celda a celda con las capas oficiales; monografía, tablas 28, 30, 31, 34, 37, 49 y 50${v.cal ? '; informe de calibración y sensibilidad en Cartagena' : ''}.</p>`;
+  el.innerHTML = h;
+}
+
 /* ---------- controles ---------- */
 function controles() {
   const keys = varsActivas();
@@ -191,11 +268,13 @@ function original() {
 function encabezado() {
   const f3 = city.tipo === 'celdas';
   $('city-title').textContent = f3 ? city.nombre : 'Tunja, Boyacá';
-  $('city-eyebrow').textContent = f3 ? 'REPRODUCCIÓN DEL MODELO · FASE III' : 'CASO DE APLICACIÓN · ENERGEO';
+  $('city-eyebrow').textContent = f3 ? 'VALIDACIÓN DEL MODELO · FASE III' : 'APLICACIÓN ENERGEO · CIUDAD NUEVA';
   $('city-tag').textContent = f3 ? (esc === 'CON' ? 'Escenario con GEI' : 'Escenario sin GEI') : 'Demostración pública';
   $('res').textContent = city.celda + ' m';
   $('valid-label').textContent = f3 ? 'Celdas válidas' : 'Píxeles válidos';
   $('esc-wrap').style.display = f3 ? '' : 'none';
+  $('city-wrap').style.display = f3 ? '' : 'none';
+  $('panel-title').textContent = f3 ? 'Ciudad y escenario' : 'Caso Tunja';
   $('city-note').textContent = f3
     ? 'Celdas de ' + city.celda + ' m. Variables reclasificadas de 1 a 5; índice = suma ponderada; categorías por posición acumulada (29,39 / 61,81 / 84,23 / 94,50 %), con desempate por identificador de celda' + (city.n_especial ? '; las ' + fmt(city.n_especial) + ' celdas marcadas como «Desarrollo» se fijan en Alto' : '') + '. Pesos iniciales: Memoria Técnica de la Fase III.'
     : 'Malla de 25 m procesada con EnerGeo. Pesos iniciales: uso 45 %, energía 30 %, agua 15 %, terreno 10 %. Percentiles 30/62/85/95; un puntaje igual al corte sube de clase.';
@@ -205,11 +284,21 @@ async function cambiarCiudad(id) {
   $('status').textContent = 'Cargando…';
   try { city = await obtener(id); } catch (e) { $('status').textContent = e.message; return; }
   limpiarCapas(); original(); encabezado(); controles();
-  map.fitBounds(city.bounds); $('layer').value = 'final'; render(); stats(); drawNames();
+  map.fitBounds(city.bounds); $('layer').value = 'final'; render(); stats(); drawNames(); panelValidacion();
   $('pixel').textContent = city.tipo === 'raster' ? 'Selecciona un punto en el mapa para consultar las clases de las variables.' : 'Haz clic en una celda para consultar sus clases.';
 }
 $('city').innerHTML = CIUDADES.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
-$('city').onchange = e => cambiarCiudad(e.target.value);
+$('city').onchange = e => { ultimaCiudad = e.target.value; cambiarCiudad(ultimaCiudad); actualizarURL(); };
+function actualizarURL() { try { const q = modo === 'aplicacion' ? '?modo=tunja' : '?modo=validacion&ciudad=' + ultimaCiudad; history.replaceState(null, '', location.pathname + q + '#visor'); } catch (e) {} }
+function cambiarModo(m) {
+  modo = m;
+  for (const [id, mm] of [['tab-val', 'validacion'], ['tab-apl', 'aplicacion']]) { const t = $(id); t.classList.toggle('activo', mm === m); t.setAttribute('aria-selected', mm === m ? 'true' : 'false'); }
+  $('modo-intro').innerHTML = MODOS[m].intro;
+  if (m === 'aplicacion') cambiarCiudad('tunja'); else { $('city').value = ultimaCiudad; cambiarCiudad(ultimaCiudad); }
+  actualizarURL();
+}
+$('tab-val').onclick = () => cambiarModo('validacion');
+$('tab-apl').onclick = () => cambiarModo('aplicacion');
 $('esc').onchange = e => { esc = e.target.value; original(); encabezado(); controles(); $('layer').value = 'final'; render(); stats(); };
 $('run').onclick = () => {
   const w = validar(); if ($('run').disabled) return; weights = w;
@@ -229,6 +318,8 @@ $('download').onclick = () => {
   const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
   a.href = u; a.download = 'energeo_' + city.id + '_estadisticas.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
-const inicial = (new URLSearchParams(location.search).get('ciudad') || 'tunja').toLowerCase();
-$('city').value = CIUDADES.some(c => c.id === inicial) ? inicial : 'tunja';
-cambiarCiudad($('city').value);
+{
+  const q = new URLSearchParams(location.search), m = (q.get('modo') || '').toLowerCase(), c = (q.get('ciudad') || '').toLowerCase();
+  if (CIUDADES.some(x => x.id === c)) ultimaCiudad = c;
+  cambiarModo(m === 'tunja' || m === 'aplicacion' || c === 'tunja' ? 'aplicacion' : 'validacion');
+}
