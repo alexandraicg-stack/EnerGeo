@@ -1,9 +1,11 @@
 # EnerGeo — SIG para Distritos Energéticos
 
-EnerGeo es un desarrollo académico de **Jenifer Alexandra Huertas López** (Colombia, 2026) para la modelación geoespacial y el análisis multicriterio del potencial relativo para distritos energéticos. Este repositorio publica el **portal** y una **demostración interactiva** con el caso de Tunja.
+EnerGeo es un desarrollo académico de **Jenifer Alexandra Huertas López** (Colombia, 2026) para la modelación geoespacial y el análisis multicriterio del potencial relativo para distritos energéticos. Este repositorio publica el **portal** y una **demostración interactiva** con el caso de Tunja, los ejercicios de reproducción de cinco ciudades y la evaluación de productos institucionales de Montería.
 
 - Portal: https://alexandraicg-stack.github.io/EnerGeo/
-- Visor de Tunja: https://alexandraicg-stack.github.io/EnerGeo/demo.html
+- Visor de Tunja: https://alexandraicg-stack.github.io/EnerGeo/demo.html?modo=tunja#visor
+- Investigación de origen: https://alexandraicg-stack.github.io/EnerGeo/investigacion/
+- Montería (evaluación, no reproducción independiente): https://alexandraicg-stack.github.io/EnerGeo/demo.html?modo=validacion&ciudad=monteria#visor
 - Versión del software: **2.0 RC3** (etiqueta `v2.0.0-rc3`) · documentación: edición 1.1
 
 > Los resultados expresan **potencial relativo**. No certifican factibilidad técnica, económica, ambiental ni jurídica.
@@ -13,8 +15,10 @@ EnerGeo es un desarrollo académico de **Jenifer Alexandra Huertas López** (Col
 ```
 docs/                          sitio publicado con GitHub Pages (rama main, carpeta /docs)
 ├── index.html                 portal: modalidades, caso Tunja, capacidades, documentación
-├── demo.html                  visor de Tunja (Leaflet)
-├── visor-v2.js                lógica del visor: capas, ponderación, consulta de píxel, CSV
+├── demo.html                  visor multiciudad (Leaflet)
+├── visor-v3.js                lógica del visor multiciudad, capas, ponderación, consultas y CSV
+├── ciudades/                  cinco ciudades con ejercicios de reproducción
+├── investigacion/             historia, laboratorio, atlas y estadísticas agregadas de Montería
 ├── data.js                    clases del caso Tunja (base64): 4 variables + resultado + índice de píxeles
 ├── places.js                  nombre y punto representativo de los 161 barrios
 ├── style.css                  estilos del visor
@@ -23,7 +27,15 @@ docs/                          sitio publicado con GitHub Pages (rama main, carp
 
 Los ejecutables (`EnerGeo_2.0_Setup.exe`, `EnerGeo_2.0_Portable.zip`) se distribuyen en **Releases**, no en el repositorio. El portal activa los botones de descarga cuando la versión `v2.0.0-rc3` está publicada (no en borrador) con esos nombres de archivo exactos.
 
-## Cómo funciona el visor
+## Investigación y alcance de la reproducción
+
+Seis ciudades del Programa Distritos Energéticos, Fase III, se evaluaron con los escenarios CON y SIN GEI (19.272 celdas por escenario, 12 productos institucionales). Los ejercicios de reproducción cartográfica corresponden a Barranquilla, Bogotá, Cali, Cartagena y Medellín (250 m).
+
+**Montería:** el mapa no pudo reproducirse independientemente por disponibilidad limitada de datos de origen. Se conservaron los análisis de los productos institucionales (3.192 celdas de 100 m), 66 ensayos de sensibilidad y 15 láminas cartográficas del Anexo E de la monografía (pp. 48–56 y 87–92). En el visor se muestran las láminas y estadísticas agregadas, sin simular pesos ni consultar celdas individuales. Los ensayos de resolución son exploratorios y no implican una reconstrucción desde los insumos originales.
+
+La investigación completa incluye 366 ensayos principales de sensibilidad local. Los productos originales y registros individuales no se redistribuyen. La cartografía conserva créditos y procedencia. La aplicación propia de Tunja es un caso separado.
+
+## Cómo funciona el visor (Tunja)
 
 | Elemento | Detalle |
 |---|---|
@@ -71,7 +83,7 @@ El repositorio aún no declara licencia, por lo que su contenido conserva todos 
 
 ## Pendientes
 
-- Publicar (no en borrador) la versión `v2.0.0-rc3` con los dos ejecutables, si se quieren activar las descargas.
+- Mantener disponible la versión preliminar `v2.0.0-rc3` publicada con el instalador Windows y el portable.
 - Documentar el contraste con ArcGIS Pro con cifras y archivos.
 - Auditoría de dependencias y licencias de terceros; firma digital de los ejecutables.
 - Confirmar el periodo del consumo del SUI 2026.

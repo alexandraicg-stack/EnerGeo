@@ -14,11 +14,11 @@ const VAR_NAMES = { R_uso: 'Uso del suelo', R_ene: 'Consumo energético', R_gas:
 const VARS_ESC = { SIN: ['R_uso', 'R_ene', 'R_gas', 'R_agua', 'R_terr'], CON: ['R_uso', 'R_ene', 'R_gas', 'R_emis', 'R_agua', 'R_terr'] };
 const CIUDADES = [
   { id: 'bogota', nombre: 'Bogotá D.C.' }, { id: 'medellin', nombre: 'Medellín' }, { id: 'cali', nombre: 'Cali' },
-  { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }];
+  { id: 'barranquilla', nombre: 'Barranquilla' }, { id: 'cartagena', nombre: 'Cartagena' }, { id: 'monteria', nombre: 'Montería · evaluación' }];
 const MODOS = {
-  validacion: { intro: 'El modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos se reprodujo en ArcGIS Pro en cinco ciudades, con los escenarios con y sin GEI, y se evaluó qué tan estable es. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
+  validacion: { intro: 'El modelo de zonas potenciales de la Fase III del Programa Distritos Energéticos se reprodujo en ArcGIS Pro en cinco ciudades, con los escenarios con y sin GEI, y se evaluó qué tan estable es. Montería se incluyó en la evaluación de productos institucionales, pero su mapa no pudo reproducirse de manera independiente por disponibilidad limitada de datos de origen. Responde si el modelo se puede reproducir y de qué depende. Las categorías son relativas a cada ciudad y no se comparan con las de Tunja, que usan otra regla de clasificación.' },
   aplicacion: { intro: 'Tunja, ciudad que no estaba en el Programa, procesada desde datos abiertos (catastro IDEEP y consumo SUI) con la herramienta EnerGeo y malla de 25 m. Responde si el procedimiento se transfiere a una ciudad nueva. La herramienta se verificó contra ArcGIS Pro: el 96,7 % de las celdas prioritarias de ArcGIS también lo son en EnerGeo.' } };
-let modo = 'validacion', ultimaCiudad = 'bogota';
+let modo = 'validacion', ultimaCiudad = 'bogota', versionCarga = 0;
 const ATR_TUNJA = 'Datos base: Alcaldía de Tunja (IDEEP, datos abiertos) · consumo: SUI · procesamiento: EnerGeo';
 const ATR_FASE3 = 'Reproducción del modelo: J. A. Huertas López (2026) · variables por celda: Programa Distritos Energéticos, Fase III (ONUDI–MinAmbiente)';
 
@@ -280,23 +280,44 @@ function encabezado() {
   setAttr(f3 ? ATR_FASE3 : ATR_TUNJA);
 }
 async function cambiarCiudad(id) {
+  const version = ++versionCarga;
   $('status').textContent = 'Cargando…';
-  try { city = await obtener(id); } catch (e) { $('status').textContent = e.message; return; }
-  limpiarCapas(); original(); encabezado(); controles();
+  let loaded;
+  try { loaded = await obtener(id); } catch (e) { if(version === versionCarga) $('status').textContent = e.message; return; }
+  if (version !== versionCarga) return;
+  city = loaded;
+  limpiarCapas(); map.invalidateSize(); original(); encabezado(); controles();
   map.fitBounds(city.bounds); $('layer').value = 'final'; render(); stats(); drawNames(); panelValidacion();
   $('pixel').textContent = city.tipo === 'raster' ? 'Selecciona un punto en el mapa para consultar las clases de las variables.' : 'Haz clic en una celda para consultar sus clases.';
 }
 $('tabs-f3').innerHTML = CIUDADES.map(c => `<button type="button" class="modo" role="tab" data-id="${c.id}">${c.nombre.replace(' D.C.', '')}</button>`).join('');
 $('tabs-f3').querySelectorAll('button').forEach(b => b.onclick = () => seleccionar(b.dataset.id));
 function actualizarURL() { try { const q = modo === 'aplicacion' ? '?modo=tunja' : '?modo=validacion&ciudad=' + ultimaCiudad; history.replaceState(null, '', location.pathname + q + '#visor'); } catch (e) {} }
+const MONTERIA = { SIN: [951,1028,718,329,166], CON: [958,1019,709,336,170] };
+function mostrarMonteria() {
+  const scenario = $('monteria-esc').value, data=MONTERIA[scenario], n=data.reduce((a,b)=>a+b,0), mx=Math.max(...data);
+  const src='investigacion/atlas/monteria_'+scenario.toLowerCase()+'.webp';
+  $('monteria-map').src=src;
+  $('monteria-map').alt='Montería · potencial '+(scenario==='SIN'?'sin':'con')+' GEI · producto institucional analizado';
+  $('monteria-map-link').href=src;
+  $('monteria-caption').textContent='Producto institucional '+scenario+' GEI · Malla de 100 m. Anexo E, p. '+(scenario==='SIN'?48:49)+'. Pulsa para ampliar.';
+  $('monteria-priority').textContent='Alto y muy alto: '+fmt(100*(data[3]+data[4])/n,2)+' % · '+fmt(n)+' celdas.';
+  $('monteria-bars').innerHTML=data.map((c,i)=>`<div class="barline"><span>${LABELS[i]}</span><div class="bar" style="background:${COLORS[i]};width:${100*c/mx}%"></div><span>${fmt(c)} · ${fmt(100*c/n,2)}%</span></div>`).join('');
+}
+$('monteria-esc').onchange=mostrarMonteria;
 function seleccionar(id) {
   modo = id === 'tunja' ? 'aplicacion' : 'validacion';
   if (modo === 'validacion') ultimaCiudad = id;
   document.querySelectorAll('#tabs-f3 button, #tab-apl').forEach(t => { const on = (t.dataset.id || 'tunja') === id; t.classList.toggle('activo', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
-  $('modo-intro').innerHTML = MODOS[modo].intro;
-  $('met-validacion').style.display = modo === 'validacion' ? '' : 'none';
+  const mt = id==='monteria';
+  $('modo-intro').textContent = mt ? 'Montería integra el universo de seis ciudades evaluadas. Aquí se presentan los productos institucionales y los ensayos derivados, distinguiéndolos de la reproducción cartográfica de las otras cinco ciudades.' : MODOS[modo].intro;
+  $('met-validacion').style.display = modo === 'validacion' && !mt ? '' : 'none';
   $('met-aplicacion').style.display = modo === 'aplicacion' ? '' : 'none';
-  cambiarCiudad(id);
+  $('met-monteria').hidden = !mt;
+  $('monteria-panel').hidden = !mt;
+  $('map-interactivo').hidden = mt;
+  if(mt){ ++versionCarga; limpiarCapas(); city=null; mostrarMonteria(); }
+  else cambiarCiudad(id);
   actualizarURL();
 }
 $('tab-apl').onclick = () => seleccionar('tunja');
